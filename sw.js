@@ -11,7 +11,7 @@
 // fetch() actually fails do we fall back to whatever was last cached.
 //
 // Bump CACHE_NAME if this file's *logic* changes, so old caches get swept.
-var CACHE_NAME = "tef-vocab-v1";
+var CACHE_NAME = "tef-vocab-v2";
 var PRECACHE_URLS = [
   "./", "./index.html", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"
@@ -53,10 +53,15 @@ self.addEventListener("fetch", function (event) {
   event.respondWith(
     fetch(event.request)
       .then(function (response) {
-        var copy = response.clone();
-        caches.open(CACHE_NAME).then(function (cache) {
-          cache.put(event.request, copy);
-        });
+        // Only cache successful responses. Caching a 404/500 would poison
+        // the offline copy: the error page would be served later as if it
+        // were the app, long after the server recovered.
+        if (response.ok) {
+          var copy = response.clone();
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(event.request, copy);
+          });
+        }
         return response;
       })
       .catch(function () {
